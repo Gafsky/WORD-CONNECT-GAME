@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Connect Challenge</title>
+    <style>
+        /* Splash Screen */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease-out;
+        }
+        
+        .logo {
+            font-size: 4rem;
+            font-weight: bold;
+            background: linear-gradient(to right, #0ea5e9, #22c55e, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            text-align: center;
+            animation: pulse 2s infinite;
+        }
+        
+        .developer {
+            color: #94a3b8;
+            font-size: 1.5rem;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        .developer span {
+            color: #0ea5e9;
+            font-weight: bold;
+        }
+        
+        .loading-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .loading-progress {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(to right, #0ea5e9, #22c55e);
+            border-radius: 2px;
+            animation: loading 2s ease-in-out forwards;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes loading {
+            0% { width: 0%; }
+            30% { width: 30%; }
+            70% { width: 70%; }
+            100% { width: 100%; }
+        }
+        
+        /* Main Game */
+        .container {
+            opacity: 0;
+            transition: opacity 0.5s ease-in;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        header {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        h1 {
+            color: #0ea5e9;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        
+        .level-progress {
+            flex-grow: 1;
+            margin: 0 20px;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(to right, #0ea5e9, #22c55e);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .game-stats {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #22c55e;
+        }
+        
+        .level-box {
+            background: linear-gradient(45deg, #f59e0b, #d97706);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .game-area {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+        }
+        
+        .current-word {
+            font-size: 2rem;
+            letter-spacing: 10px;
+            margin: 20px 0;
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #fcd34d;
+        }
+        
+        .word-blanks {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .word-blank {
+            width: 50px;
+            height: 50px;
+            border-bottom: 3px solid #0ea5e9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            color: white;
+        }
+        
+        .word-blank.filled {
+            color: #22c55e;
+            transform: scale(1.1);
+        }
+        
+        .letters-pool {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .letter-tile {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+        }
+        
+        .letter-tile:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4);
+        }
+        
+        .letter-tile.used {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 25px 0;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 25px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        #submit-btn {
+            background: linear-gradient(to right, #22c55e, #16a34a);
+            color: white;
+        }
+        
+        #submit-btn:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+        }
+        
+        #hint-btn {
+            background: linear-gradient(to right, #0ea5e9, #0369a1);
+            color: white;
+        }
+        
+        #skip-btn {
+            background: linear-gradient(to right, #f59e0b, #d97706);
+            color: white;
+        }
+        
+        #reset-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .message {
+            margin: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .message.success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid #22c55e;
+            color: #86efac;
+        }
+        
+        .message.error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+        }
+        
+        .message.info {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid #3b82f6;
+            color: #93c5fd;
+        }
+        
+        .words-list {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        #words-found {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-height: 120px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .found-word {
+            background: rgba(34, 197, 94, 0.2);
+            padding: 6px 12px;
+            border-radius: 15px;
+            border: 1px solid #22c55e;
+            color: #86efac;
+            font-size: 0.9rem;
+        }
+        
+        footer {
+            margin-top: 30px;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+        }
+        
+        .footer-credit {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .footer-credit span {
+            color: #0ea5e9;
+            font-weight: bold;
+        }
+        
+        /* Celebration Animations */
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+        }
+        
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes level-up {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .level-up-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            background: linear-gradient(45deg, #f59e0b, #eab308);
+            padding: 30px 50px;
+            border-radius: 20px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+            z-index: 200;
+            opacity: 0;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(245, 158, 11, 0.5);
+        }
+        
+        .level-up-message.show {
+            animation: level-up 1s ease-out forwards;
+        }
+        
+        @media (max-width: 600px) {
+            .logo { font-size: 2.5rem; }
+            .developer { font-size: 1.2rem; }
+            h1 { font-size: 1.8rem; }
+            .controls { flex-direction: column; }
+            button { width: 100%; }
+            .letter-tile { width: 40px; height: 40px; font-size: 1.3rem; }
+            .word-blank { width: 40px; height: 40px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <div class="logo">WORD CHALLENGE</div>
+        <div class="developer">Created by <span>Saad Abdulgafar</span></div>
+        <div class="loading-bar">
+            <div class="loading-progress"></div>
+        </div>
+        <div style="color: #94a3b8; margin-top: 30px; font-size: 1.1rem;">
+            X: @Abdulsaad001
+        </div>
+    </div>
+
+    <!-- Celebration Area -->
+    <div class="celebration" id="celebration"></div>
+    
+    <!-- Level Up Message -->
+    <div class="level-up-message" id="level-up-message"></div>
+
+    <!-- Main Game -->
+    <div class="container">
+        <header>
+            <h1>WORD CONNECT CHALLENGE</h1>
+            <div class="level-info">
+                <div class="level-box">LEVEL <span id="current-level">1</span></div>
+                <div class="level-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+                <div id="level-stats">0/5 words</div>
+            </div>
+        </header>
+        
+        <div class="game-stats">
+            <div class="stat-box">
+                <span>SCORE</span>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-box">
+                <span>WORDS</span>
+                <div class="stat-value" id="words-count">0</div>
+            </div>
+            <div class="stat-box">
+                <span>STREAK</span>
+                <div class="stat-value" id="streak">0</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <h2>Complete the Word</h2>
+            <div class="current-word" id="current-word">
+                <!-- Word blanks will appear here -->
+            </div>
+            
+            <div class="word-blanks" id="word-blanks">
+                <!-- Blanks for current word -->
+            </div>
+            
+            <h3>Available Letters</h3>
+            <div class="letters-pool" id="letters-pool">
+                <!-- Letters will appear here -->
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="submit-btn">✓ SUBMIT WORD</button>
+            <button id="hint-btn">💡 HINT</button>
+            <button id="skip-btn">⏭️ SKIP</button>
+            <button id="reset-btn">↺ RESET</button>
+        </div>
+        
+        <div class="message info" id="message">
+            Level 1: Form 2-letter words! Click letters to fill blanks.
+        </div>
+        
+        <div class="words-list">
+            <h3>Words Found This Level</h3>
+            <div id="words-found">
+                <!-- Found words will appear here -->
+            </div>
+        </div>
+        
+        <footer>
+            <div class="footer-credit">
+                Built by <span>Saad Abdulgafar</span> • X: @Abdulsaad001
+            </div>
+            <p style="margin-top: 15px; font-size: 0.8rem; color: #64748b;">
+                Progressive Word Challenge • Levels 1-7 • Perfect for students!
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Splash Screen
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('splash-screen').style.display = 'none';
+                    document.querySelector('.container').style.opacity = '1';
+                    initGame();
+                }, 800);
+            }, 3000);
+        });
+
+        // Game Configuration - PROGRESSIVE LEVELS
+        const levels = [
+            // Level 1: 2-letter words
+            {
+                wordLength: 2,
+                wordsToComplete: 5,
+                words: ['AT', 'AM', 'AN', 'AS', 'BE', 'BY', 'DO', 'GO', 'HE', 'HI', 'IF', 'IN', 'IS', 'IT', 'ME', 'MY', 'NO', 'OF', 'ON', 'OR', 'SO', 'TO', 'UP', 'US', 'WE']
+            },
+            // Level 2: 3-letter words
+            {
+                wordLength: 3,
+                wordsToComplete: 8,
+                words: ['CAT', 'DOG', 'BAT', 'HAT', 'CAR', 'BAG', 'BIG', 'BOX', 'BOY', 'BUS', 'CAN', 'CAP', 'CUP', 'DAY', 'DID', 'EAT', 'EGG', 'END', 'EYE', 'FAN', 'FAT', 'FIT', 'FLY', 'FOR', 'FUN', 'GET', 'GOT', 'HAD', 'HOT', 'HOW', 'ICE', 'JOB', 'KEY', 'LET', 'LOT', 'MAN', 'MAP', 'MAY', 'MEN', 'NEW', 'NOT', 'NOW', 'OLD', 'ONE', 'OUR', 'OUT', 'PAN', 'PEN', 'PET', 'PUT', 'RED', 'RUN', 'SAD', 'SAW', 'SEE', 'SET', 'SHE', 'SIT', 'SIX', 'SUN', 'TEN', 'THE', 'TIE', 'TOP', 'TRY', 'TWO', 'USE', 'WAS', 'WAY', 'WET', 'WHO', 'WHY', 'WIN', 'YES', 'YOU']
+            },
+            // Level 3: 4-letter words
+            {
+                wordLength: 4,
+                wordsToComplete: 10,
+                words: ['ABLE', 'ACID', 'AGED', 'ALSO', 'AREA', 'AWAY', 'BABY', 'BACK', 'BAKE', 'BALL', 'BAND', 'BANK', 'BASE', 'BEAR', 'BEAT', 'BELL', 'BEND', 'BEST', 'BIKE', 'BIRD', 'BITE', 'BLUE', 'BOAT', 'BODY', 'BONE', 'BOOK', 'BOOT', 'BORN', 'BOTH', 'BOWL', 'BURN', 'BUSY', 'CAKE', 'CALL', 'CAME', 'CAMP', 'CARD', 'CARE', 'CASE', 'CASH', 'CHAT', 'CITY', 'COAL', 'COAT', 'CODE', 'COLD', 'COME', 'COOK', 'COOL', 'CORN', 'COST', 'CURE', 'CUTE', 'DARK', 'DATE', 'DAYS', 'DEAD', 'DEAL', 'DECK', 'DEEP', 'DESK', 'DIAL', 'DISH', 'DOOR', 'DOWN', 'DRAW', 'DROP', 'DUCK', 'DUST', 'DUTY', 'EACH', 'EARN', 'EASY', 'EAST', 'EDGE', 'ELSE', 'EVEN', 'EVER', 'EXIT', 'FACE', 'FACT', 'FAIL', 'FAIR', 'FALL', 'FAME', 'FARM', 'FAST', 'FEAR', 'FEED', 'FEEL', 'FEET', 'FILE', 'FILL', 'FILM', 'FIND', 'FINE', 'FIRE', 'FIRM', 'FISH', 'FIVE', 'FLAG', 'FLAT', 'FOOD', 'FOOT', 'FORM', 'FORT', 'FOUR', 'FREE', 'FROM', 'FULL', 'GAME', 'GATE', 'GAVE', 'GIFT', 'GIRL', 'GIVE', 'GLAD', 'GOAL', 'GOLD', 'GONE', 'GOOD', 'GRAY', 'GREW', 'GROW', 'HAIR', 'HALF', 'HALL', 'HAND', 'HANG', 'HARD', 'HATE', 'HAVE', 'HEAD', 'HEAR', 'HEAT', 'HELD', 'HELP', 'HERE', 'HIDE', 'HIGH', 'HILL', 'HOLD', 'HOLE', 'HOME', 'HOPE', 'HOUR', 'HUGE', 'HUNT', 'HURT', 'IDEA', 'INCH', 'INTO', 'IRON', 'ITEM', 'JOIN', 'JUMP', 'JUST', 'KEEP', 'KICK', 'KILL', 'KIND', 'KING', 'KISS', 'KNEW', 'KNOW', 'LACK', 'LADY', 'LAID', 'LAKE', 'LAMB', 'LAMP', 'LAND', 'LANE', 'LAST', 'LATE', 'LEAD', 'LEAF', 'LEFT', 'LESS', 'LIFE', 'LIFT', 'LIKE', 'LINE', 'LIST', 'LIVE', 'LOAD', 'LOCK', 'LONG', 'LOOK', 'LOSE', 'LOST', 'LOUD', 'LOVE', 'LUCK', 'MADE', 'MAIL', 'MAIN', 'MAKE', 'MALE', 'MANY', 'MARK', 'MASS', 'MATE', 'MEAL', 'MEAN', 'MEAT', 'MEET', 'MILE', 'MILK', 'MILL', 'MIND', 'MINE', 'MISS', 'MOOD', 'MOON', 'MORE', 'MOST', 'MOVE', 'MUCH', 'MUST', 'NAME', 'NEAR', 'NEAT', 'NECK', 'NEED', 'NEWS', 'NEXT', 'NICE', 'NINE', 'NONE', 'NOSE', 'NOTE', 'ONCE', 'ONLY', 'OPEN', 'OVER', 'PACK', 'PAGE', 'PAID', 'PAIN', 'PAIR', 'PALE', 'PARK', 'PART', 'PASS', 'PAST', 'PATH', 'PEAK', 'PICK', 'PILE', 'PINE', 'PINK', 'PIPE', 'PLAN', 'PLAY', 'PLOT', 'PLUS', 'POEM', 'POET', 'POOL', 'POOR', 'PORT', 'POST', 'POUR', 'PRAY', 'PULL', 'PURE', 'PUSH', 'RACE', 'RAIN', 'RANK', 'RARE', 'RATE', 'READ', 'REAL', 'RENT', 'REST', 'RICE', 'RICH', 'RIDE', 'RING', 'RISE', 'RISK', 'ROAD', 'ROCK', 'ROLE', 'ROLL', 'ROOF', 'ROOM', 'ROOT', 'ROPE', 'ROSE', 'RULE', 'RUSH', 'SAFE', 'SAID', 'SAIL', 'SALE', 'SALT', 'SAME', 'SAND', 'SAVE', 'SEAT', 'SEED', 'SEEK', 'SEEM', 'SEEN', 'SELL', 'SEND', 'SENT', 'SHIP', 'SHOE', 'SHOP', 'SHOW', 'SHUT', 'SICK', 'SIDE', 'SIGN', 'SING', 'SINK', 'SITE', 'SIZE', 'SKIN', 'SLOW', 'SNOW', 'SOFT', 'SOIL', 'SOLD', 'SOME', 'SONG', 'SOON', 'SORE', 'SORT', 'SOUL', 'SOUP', 'SPOT', 'STAR', 'STAY', 'STEM', 'STEP', 'STOP', 'SUCH', 'SUIT', 'SURE', 'TAKE', 'TALK', 'TALL', 'TANK', 'TAPE', 'TASK', 'TEAM', 'TEAR', 'TELL', 'TEND', 'TERM', 'TEST', 'TEXT', 'THAN', 'THAT', 'THEM', 'THEN', 'THEY', 'THIN', 'THIS', 'TIME', 'TINY', 'TOLD', 'TONE', 'TOOK', 'TOOL', 'TOUR', 'TOWN', 'TREE', 'TRIP', 'TRUE', 'TURN', 'TYPE', 'UNIT', 'UPON', 'USED', 'USER', 'VERY', 'VICE', 'VIEW', 'VOTE', 'WAGE', 'WAIT', 'WAKE', 'WALK', 'WALL', 'WANT', 'WARM', 'WASH', 'WAVE', 'WEAK', 'WEAR', 'WEEK', 'WELL', 'WENT', 'WERE', 'WEST', 'WHAT', 'WHEN', 'WHOM', 'WIDE', 'WIFE', 'WILD', 'WILL', 'WIND', 'WINE', 'WING', 'WISH', 'WITH', 'WOLF', 'WOOD', 'WORD', 'WORK', 'WORM', 'YARD', 'YEAR', 'YOUR', 'ZERO']
+            },
+            // Level 4: 5-letter words
+            {
+                wordLength: 5,
+                wordsToComplete: 12,
+                words: ['ABOUT', 'ABOVE', 'ACTOR', 'ADULT', 'AFTER', 'AGAIN', 'AGENT', 'AGREE', 'AHEAD', 'ALIVE', 'ALLOW', 'ALONE', 'ALONG', 'AMONG', 'ANGEL', 'ANGER', 'ANGLE', 'ANGRY', 'APPLE', 'ARISE', 'ARRAY', 'ASIDE', 'ASSET', 'AUDIO', 'AVOID', 'AWARD', 'AWARE', 'BADLY', 'BASIC', 'BEACH', 'BEGIN', 'BEING', 'BELOW', 'BENCH', 'BIRTH', 'BLACK', 'BLADE', 'BLIND', 'BLOCK', 'BLOOD', 'BOARD', 'BRAIN', 'BRAVE', 'BREAD', 'BREAK', 'BRICK', 'BRIDE', 'BRIEF', 'BRING', 'BROAD', 'BROWN', 'BRUSH', 'BUILD', 'BUNCH', 'CABIN', 'CABLE', 'CAUSE', 'CHAIN', 'CHAIR', 'CHART', 'CHASE', 'CHEAP', 'CHECK', 'CHEST', 'CHIEF', 'CHILD', 'CIVIL', 'CLAIM', 'CLASS', 'CLEAN', 'CLEAR', 'CLICK', 'CLIMB', 'CLOCK', 'CLOSE', 'CLOTH', 'CLOUD', 'COACH', 'COAST', 'COLOR', 'COMFY', 'COMIC', 'COURT', 'COVER', 'CRAFT', 'CRASH', 'CRAZY', 'CREAM', 'CRIME', 'CROSS', 'CROWD', 'CROWN', 'CURVE', 'DAILY', 'DANCE', 'DEATH', 'DELAY', 'DEPTH', 'DIRTY', 'DONOR', 'DOUBT', 'DRAFT', 'DRAMA', 'DREAM', 'DRESS', 'DRIFT', 'DRINK', 'DRIVE', 'DROWN', 'EAGER', 'EARLY', 'EARTH', 'EIGHT', 'ELECT', 'ELITE', 'EMPTY', 'ENEMY', 'ENJOY', 'ENTER', 'ENTRY', 'EQUAL', 'ERROR', 'ESSAY', 'EVENT', 'EVERY', 'EXACT', 'EXIST', 'EXTRA', 'FAITH', 'FALSE', 'FAULT', 'FAVOR', 'FENCE', 'FEWER', 'FIELD', 'FIFTH', 'FIFTY', 'FIGHT', 'FINAL', 'FIRST', 'FLAME', 'FLASH', 'FLEET', 'FLESH', 'FLOAT', 'FLOOD', 'FLOOR', 'FLUID', 'FOCUS', 'FORCE', 'FORTH', 'FORTY', 'FOUND', 'FRAME', 'FRANK', 'FRAUD', 'FRESH', 'FRONT', 'FRUIT', 'FULLY', 'FUNNY', 'GIANT', 'GIVEN', 'GLASS', 'GLOBE', 'GLORY', 'GRACE', 'GRADE', 'GRAIN', 'GRAND', 'GRANT', 'GRASS', 'GRAVE', 'GREAT', 'GREEN', 'GREET', 'GROWN', 'GUARD', 'GUESS', 'GUEST', 'GUIDE', 'HAPPY', 'HARSH', 'HEART', 'HEAVY', 'HELLO', 'HENCE', 'HONEY', 'HONOR', 'HORSE', 'HOTEL', 'HOUSE', 'HUMAN', 'HUMOR', 'HURRY', 'IDEAL', 'IMAGE', 'IMPLY', 'INNER', 'INPUT', 'ISSUE', 'JOINT', 'JOKE', 'JUDGE', 'JUICE', 'KNIFE', 'KNOCK', 'KNOWN', 'LABEL', 'LABOR', 'LARGE', 'LASER', 'LATER', 'LAUGH', 'LAYER', 'LEARN', 'LEAST', 'LEAVE', 'LEGAL', 'LEMON', 'LEVEL', 'LIGHT', 'LIMIT', 'LINEN', 'LINER', 'LISTS', 'LIVED', 'LIVER', 'LOBBY', 'LOCAL', 'LOGIC', 'LOOSE', 'LOVER', 'LOWER', 'LUCKY', 'LUNCH', 'MAGIC', 'MAJOR', 'MAKER', 'MARCH', 'MARRY', 'MATCH', 'MAYBE', 'MEANS', 'MEDIA', 'MIGHT', 'MINOR', 'MODEL', 'MONEY', 'MONTH', 'MORAL', 'MOTOR', 'MOUNT', 'MOUSE', 'MOUTH', 'MOVIE', 'MUSIC', 'NAKED', 'NAMED', 'NASTY', 'NATION', 'NATURE', 'NEVER', 'NEWLY', 'NIGHT', 'NOISE', 'NORTH', 'NOTED', 'NOVEL', 'NURSE', 'OCCUR', 'OCEAN', 'OFFER', 'OFTEN', 'ONION', 'OPERA', 'ORBIT', 'ORDER', 'OTHER', 'OUGHT', 'OUTER', 'OWNER', 'PAINT', 'PANEL', 'PAPER', 'PARTY', 'PEACE', 'PHASE', 'PHONE', 'PHOTO', 'PIANO', 'PIECE', 'PILOT', 'PITCH', 'PLACE', 'PLAIN', 'PLANE', 'PLANT', 'PLATE', 'POINT', 'POUND', 'POWER', 'PRESS', 'PRICE', 'PRIDE', 'PRIME', 'PRINT', 'PRIOR', 'PRIZE', 'PROOF', 'PROUD', 'PROVE', 'QUEEN', 'QUICK', 'QUIET', 'QUITE', 'RADIO', 'RAISE', 'RANGE', 'RAPID', 'RATIO', 'REACH', 'REACT', 'READY', 'REALM', 'REASON', 'REBEL', 'RECALL', 'RECENT', 'RECORD', 'REDUCE', 'REFER', 'RELAX', 'REPLY', 'RIGHT', 'RIVER', 'ROUGH', 'ROUND', 'ROUTE', 'ROYAL', 'RUBBER', 'RURAL', 'SADLY', 'SCALE', 'SCENE', 'SCHOOL', 'SCIENCE', 'SCORE', 'SECOND', 'SECRET', 'SECTION', 'SELECT', 'SENSE', 'SERVE', 'SEVEN', 'SHADE', 'SHADOW', 'SHAKE', 'SHALL', 'SHAPE', 'SHARE', 'SHARP', 'SHEET', 'SHELF', 'SHELL', 'SHIFT', 'SHINE', 'SHIRT', 'SHOCK', 'SHOOT', 'SHORE', 'SHORT', 'SHOULD', 'SHOUT', 'SIGHT', 'SILENT', 'SILK', 'SILLY', 'SILVER', 'SIMILAR', 'SIMPLE', 'SIMPLY', 'SINCE', 'SINGLE', 'SISTER', 'SITUATION', 'SKILL', 'SLAVE', 'SLEEP', 'SLICE', 'SLIDE', 'SLIGHT', 'SLIP', 'SMALL', 'SMELL', 'SMILE', 'SMOKE', 'SMOOTH', 'SNAKE', 'SOCIAL', 'SOFT', 'SOLDIER', 'SOLID', 'SOLUTION', 'SORRY', 'SOUND', 'SOURCE', 'SOUTH', 'SPACE', 'SPEAK', 'SPECIAL', 'SPEED', 'SPELL', 'SPEND', 'SPIRIT', 'SPLIT', 'SPOKE', 'SPORT', 'SPREAD', 'SPRING', 'SQUARE', 'STAND', 'START', 'STATE', 'STATION', 'STEAL', 'STEEL', 'STICK', 'STILL', 'STOCK', 'STONE', 'STORE', 'STORM', 'STORY', 'STRAIGHT', 'STRANGE', 'STREET', 'STRONG', 'STRUCTURE', 'STUDENT', 'STUDY', 'STUFF', 'STYLE', 'SUBJECT', 'SUCCESS', 'SUDDEN', 'SUFFER', 'SUGAR', 'SUGGEST', 'SUMMER', 'SUPPLY', 'SUPPORT', 'SURFACE', 'SURPRISE', 'SWEET', 'SWIM', 'SYSTEM', 'TABLE', 'TARGET', 'TASTE', 'TEACH', 'TEAM', 'TECHNICAL', 'TELEPHONE', 'TELEVISION', 'TEMPERATURE', 'TERRIBLE', 'THEATER', 'THEIR', 'THEME', 'THEORY', 'THICK', 'THING', 'THINK', 'THIRD', 'THOSE', 'THOUGH', 'THOUGHT', 'THOUSAND', 'THREAT', 'THREE', 'THROUGH', 'THROW', 'TICKET', 'TIGHT', 'TIRED', 'TITLE', 'TODAY', 'TOGETHER', 'TOMORROW', 'TOOTH', 'TOTAL', 'TOUCH', 'TOWARD', 'TRACK', 'TRADE', 'TRAFFIC', 'TRAIN', 'TRANSPORT', 'TRAVEL', 'TREAT', 'TREND', 'TRIAL', 'TROUBLE', 'TRUCK', 'TRUST', 'TRUTH', 'TWICE', 'TYPICAL', 'UNCLE', 'UNDER', 'UNDERSTAND', 'UNIVERSITY', 'UNLESS', 'UNTIL', 'UPPER', 'URBAN', 'USEFUL', 'USUAL', 'USUALLY', 'VALUE', 'VARIETY', 'VARIOUS', 'VICTIM', 'VICTORY', 'VIDEO', 'VILLAGE', 'VIOLENCE', 'VISIT', 'VOICE', 'WASTE', 'WATCH', 'WATER', 'WEALTH', 'WEATHER', 'WEEKEND', 'WEIGHT', 'WELCOME', 'WESTERN', 'WHATEVER', 'WHEEL', 'WHERE', 'WHETHER', 'WHICH', 'WHILE', 'WHITE', 'WHOLE', 'WHOSE', 'WINNER', 'WINTER', 'WISE', 'WONDER', 'WONDERFUL', 'WORKER', 'WORLD', 'WORRY', 'WORTH', 'WOULD', 'WRITER', 'WRONG', 'YELLOW', 'YESTERDAY', 'YOURSELF', 'YOUTH']
+            },
+            // Level 5: 6-letter words
+            {
+                wordLength: 6,
+                wordsToComplete: 15,
+                words: ['ACTION', 'ACTIVE', 'ACTUAL', 'ADMIRE', 'ADVICE', 'AFFECT', 'AFRAID', 'AGENCY', 'AGREED', 'ALMOST', 'ALWAYS', 'AMAZED', 'AMOUNT', 'ANIMAL', 'ANNUAL', 'ANSWER', 'ANYONE', 'APPEAR', 'AROUND', 'ARRIVE', 'ARTIST', 'ASLEEP', 'ASSUME', 'ATTACK', 'ATTEND', 'AUTHOR', 'AUTUMN', 'BEAUTY', 'BECAME', 'BECOME', 'BEFORE', 'BEHIND', 'BELIEF', 'BELONG', 'BETTER', 'BEYOND', 'BIRTH', 'BITTER', 'BLOODY', 'BORDER', 'BORING', 'BOTHER', 'BOTTLE', 'BOTTOM', 'BOUGHT', 'BRANCH', 'BREATH', 'BRIDGE', 'BRIGHT', 'BROKEN', 'BROTHER', 'BUDGET', 'BURDEN', 'BURNED', 'BUTTER', 'BUTTON', 'CAMERA', 'CANADA', 'CANCEL', 'CANCER', 'CARPET', 'CARROT', 'CAUGHT', 'CAUSE', 'CEILING', 'CENTER', 'CHANCE', 'CHANGE', 'CHARGE', 'CHEESE', 'CHEQUE', 'CHOICE', 'CHOOSE', 'CHOSEN', 'CHURCH', 'CIRCLE', 'CLIENT', 'CLOSED', 'CLOSER', 'COFFEE', 'COLLAR', 'COLONY', 'COLOR', 'COMBAT', 'COMING', 'COMMON', 'COMPLY', 'COOKED', 'COOLER', 'CORNER', 'COSTLY', 'COUPLE', 'COURSE', 'COUSIN', 'COVER', 'CRADLE', 'CREDIT', 'CRIMES', 'CRISIS', 'CRITIC', 'CUSTOM', 'DAMAGE', 'DANGER', 'DARING', 'DARKEN', 'DATING', 'DAUGHTER', 'DAYLIGHT', 'DEALER', 'DEARLY', 'DEBATE', 'DECADE', 'DECENT', 'DECIDE', 'DEDUCT', 'DEFEAT', 'DEFEND', 'DEFINE', 'DEGREE', 'DELAY', 'DELETE', 'DEMAND', 'DENIAL', 'DEPART', 'DEPEND', 'DEPICT', 'DEPLOY', 'DEPOSE', 'DESERT', 'DESIGN', 'DESIRE', 'DETAIL', 'DETECT', 'DEVICE', 'DEVOTE', 'DIALOG', 'DIDN\'T', 'DIFFER', 'DIGEST', 'DINNER', 'DIRECT', 'DISPUTE', 'DISTANT', 'DIVIDE', 'DOCTOR', 'DOLLAR', 'DOMAIN', 'DOUBLE', 'DOZEN', 'DRAWER', 'DREAM', 'DRESS', 'DRIVER', 'DURING', 'EAGLE', 'EARLY', 'EARNED', 'EASIER', 'EASILY', 'EATING', 'EDITOR', 'EFFECT', 'EFFORT', 'EIGHT', 'EITHER', 'ELDER', 'ELECT', 'ELEVEN', 'EMERGE', 'EMOTION', 'EMPLOY', 'EMPTY', 'ENABLE', 'ENDING', 'ENEMY', 'ENERGY', 'ENGAGE', 'ENGINE', 'ENOUGH', 'ENSURE', 'ENTIRE', 'ENTRY', 'EQUAL', 'EQUIP', 'ERROR', 'ESCAPE', 'ESSAY', 'ESTATE', 'ETHICS', 'EVENING', 'EVENT', 'EVERY', 'EXACT', 'EXAM', 'EXCEL', 'EXCEPT', 'EXCESS', 'EXCITE', 'EXCUSE', 'EXHIBIT', 'EXIST', 'EXIT', 'EXPAND', 'EXPECT', 'EXPERT', 'EXPIRE', 'EXPORT', 'EXPOSE', 'EXTEND', 'EXTENT', 'EXTRA', 'FABRIC', 'FACING', 'FACTOR', 'FAILED', 'FAIRLY', 'FALLEN', 'FAMILY', 'FAMOUS', 'FARMER', 'FATHER', 'FEARED', 'FEEBLE', 'FELLOW', 'FEMALE', 'FIGURE', 'FILLED', 'FILTER', 'FINAL', 'FINISH', 'FIRING', 'FIRMLY', 'FISCAL', 'FITTED', 'FIXING', 'FLIGHT', 'FLOOR', 'FLOWER', 'FOCUS', 'FOLLOW', 'FORCED', 'FOREST', 'FORGET', 'FORMAL', 'FORMED', 'FORMER', 'FORTH', 'FORTY', 'FORUM', 'FOUND', 'FRAME', 'FRANK', 'FREEZE', 'FREQUENT', 'FRIDAY', 'FRIEND', 'FRIGHT', 'FRONT', 'FROZEN', 'FRUIT', 'FULLY', 'FUNDED', 'FUNNY', 'FURTHER', 'FUTURE', 'GAINED', 'GARDEN', 'GATHER', 'GENDER', 'GENTLE', 'GERMAN', 'GETTING', 'GIFTED', 'GIVEN', 'GIVING', 'GLANCE', 'GLOBAL', 'GOLDEN', 'GOVERN', 'GRADED', 'GRADER', 'GRADUATE', 'GRANTED', 'GRAPE', 'GRASP', 'GRAVE', 'GREAT', 'GREEDY', 'GREEN', 'GREET', 'GROUND', 'GROWN', 'GUARD', 'GUESS', 'GUEST', 'GUIDE', 'GUILTY', 'HABIT', 'HANDLE', 'HAPPEN', 'HARDLY', 'HARMFUL', 'HARMONY', 'HARSH', 'HASTEN', 'HATRED', 'HAVEN\'T', 'HAVING', 'HEADED', 'HEALTH', 'HEARING', 'HEART', 'HEATED', 'HEAVEN', 'HEAVY', 'HEIGHT', 'HELD', 'HELLO', 'HELPED', 'HENCE', 'HEROIC', 'HERSELF', 'HIDDEN', 'HIGHER', 'HIGHLY', 'HIMSELF', 'HINTED', 'HIRING', 'HISTORY', 'HITHER', 'HOCKEY', 'HOLDING', 'HOLIDAY', 'HONEST', 'HONOR', 'HOPING', 'HORROR', 'HOSTED', 'HOTEL', 'HOURLY', 'HOUSE', 'HOWEVER', 'HUMAN', 'HUMBLE', 'HUMOR', 'HUNDRED', 'HUNGRY', 'HUNTED', 'HURRY', 'HURT', 'HUSBAND', 'IDEAL', 'IDENTIFY', 'IGNORE', 'ILLNESS', 'IMAGE', 'IMAGINE', 'IMPACT', 'IMPLY', 'IMPORT', 'IMPOSE', 'IMPROVE', 'INCOME', 'INDEED', 'INDEX', 'INDIAN', 'INDICT', 'INDOOR', 'INDUCE', 'INFANT', 'INFORM', 'INJURY', 'INLAND', 'INMATE', 'INNER', 'INPUT', 'INSECT', 'INSERT', 'INSIDE', 'INSIST', 'INSTEAD', 'INSURE', 'INTACT', 'INTEND', 'INTEREST', 'INTERNET', 'INTO', 'INVENT', 'INVEST', 'INVITE', 'INWARD', 'IRON', 'ISLAND', 'ISSUE', 'ITSELF', 'JACKET', 'JAPAN', 'JOINED', 'JOINT', 'JOKING', 'JOURNAL', 'JOURNEY', 'JOYFUL', 'JUDGE', 'JUICE', 'JUMPED', 'JUNGLE', 'JUNIOR', 'JUSTICE', 'JUSTIFY', 'KEEPING', 'KEPT', 'KERNEL', 'KETTLE', 'KEYBOARD', 'KICKED', 'KIDNEY', 'KILLED', 'KINDER', 'KINDLY', 'KING', 'KISSED', 'KITCHEN', 'KITTEN', 'KNEE', 'KNELT', 'KNIFE', 'KNIGHT', 'KNOCK', 'KNOT', 'KNOWN', 'LABEL', 'LABOR', 'LACKED', 'LADDER', 'LADY', 'LAID', 'LAKE', 'LAMB', 'LAMP', 'LAND', 'LANE', 'LANGUAGE', 'LARGE', 'LASER', 'LASTED', 'LATE', 'LATELY', 'LATTER', 'LAUGH', 'LAUNCH', 'LAWYER', 'LAYER', 'LAYING', 'LEADER', 'LEAF', 'LEAGUE', 'LEAKED', 'LEAN', 'LEAP', 'LEARN', 'LEAST', 'LEATHER', 'LEAVE', 'LECTURE', 'LEFT', 'LEGACY', 'LEGAL', 'LEMON', 'LEND', 'LENGTH', 'LENS', 'LESSON', 'LET\'S', 'LETTER', 'LEVEL', 'LIABLE', 'LIBERAL', 'LIBERTY', 'LIBRARY', 'LICENSE', 'LICK', 'LID', 'LIE', 'LIFE', 'LIFT', 'LIGHT', 'LIKE', 'LIKELY', 'LIMB', 'LIMIT', 'LINE', 'LINK', 'LION', 'LIP', 'LIST', 'LISTEN', 'LITERAL', 'LITTLE', 'LIVE', 'LIVED', 'LIVER', 'LIVING', 'LOAD', 'LOAF', 'LOAN', 'LOCAL', 'LOCK', 'LODGE', 'LOG', 'LOGIC', 'LONELY', 'LONG', 'LONGER', 'LOOK', 'LOOSE', 'LORD', 'LOSE', 'LOSS', 'LOST', 'LOT', 'LOUD', 'LOVE', 'LOVELY', 'LOW', 'LOWER', 'LOYAL', 'LUCK', 'LUCKY', 'LUGGAGE', 'LUMBER', 'LUNCH', 'LUNG', 'MACHINE', 'MADAM', 'MAGAZINE', 'MAGIC', 'MAID', 'MAIL', 'MAIN', 'MAJOR', 'MAKE', 'MAKER', 'MALE', 'MAN', 'MANAGE', 'MANNER', 'MANY', 'MAP', 'MARCH', 'MARK', 'MARKET', 'MARRIAGE', 'MARRIED', 'MARRY', 'MASS', 'MASTER', 'MATCH', 'MATE', 'MATTER', 'MAY', 'MAYBE', 'MEAL', 'MEAN', 'MEANS', 'MEANT', 'MEASURE', 'MEAT', 'MEDIA', 'MEDICAL', 'MEDICINE', 'MEET', 'MEETING', 'MELT', 'MEMBER', 'MEMORY', 'MENTAL', 'MENTION', 'MENU', 'MERE', 'MERIT', 'MERRY', 'MESS', 'MESSAGE', 'METAL', 'METHOD', 'MIDDLE', 'MIGHT', 'MILE', 'MILITARY', 'MILK', 'MILL', 'MIND', 'MINE', 'MINER', 'MINISTER', 'MINOR', 'MINUTE', 'MIRROR', 'MISS', 'MISTAKE', 'MIX', 'MODEL', 'MODERN', 'MODEST', 'MOMENT', 'MONEY', 'MONKEY', 'MONTH', 'MOOD', 'MOON', 'MORAL', 'MORE', 'MORNING', 'MOST', 'MOTHER', 'MOTION', 'MOTOR', 'MOUNT', 'MOUNTAIN', 'MOUSE', 'MOUTH', 'MOVE', 'MOVEMENT', 'MOVIE', 'MUCH', 'MUD', 'MUSCLE', 'MUSEUM', 'MUSIC', 'MUST', 'MYSTERY', 'NAIL', 'NAKED', 'NAME', 'NARROW', 'NATION', 'NATIVE', 'NATURAL', 'NATURE', 'NEAR', 'NEARBY', 'NEARLY', 'NEAT', 'NECESSARY', 'NECK', 'NEED', 'NEEDLE', 'NEGATIVE', 'NEGLECT', 'NEIGHBOR', 'NEITHER', 'NERVE', 'NEST', 'NET', 'NETWORK', 'NEVER', 'NEW', 'NEWS', 'NEWSPAPER', 'NEXT', 'NICE', 'NIGHT', 'NINE', 'NO', 'NOBODY', 'NOD', 'NOISE', 'NONE', 'NOON', 'NOR', 'NORMAL', 'NORTH', 'NOSE', 'NOT', 'NOTE', 'NOTHING', 'NOTICE', 'NOTION', 'NOW', 'NUCLEAR', 'NUMBER', 'NURSE', 'NUT', 'OBJECT', 'OBSERVE', 'OBTAIN', 'OBVIOUS', 'OCCASION', 'OCCUR', 'OCEAN', 'ODD', 'OF', 'OFF', 'OFFER', 'OFFICE', 'OFFICER', 'OFFICIAL', 'OFTEN', 'OIL', 'OKAY', 'OLD', 'ON', 'ONCE', 'ONE', 'ONION', 'ONLY', 'ONTO', 'OPEN', 'OPERATE', 'OPERATION', 'OPINION', 'OPPORTUNITY', 'OPPOSE', 'OR', 'ORANGE', 'ORDER', 'ORDINARY', 'ORGAN', 'ORGANIZE', 'ORIGIN', 'OTHER', 'OTHERWISE', 'OUGHT', 'OUR', 'OUT', 'OUTCOME', 'OUTDOOR', 'OUTER', 'OUTLINE', 'OUTPUT', 'OUTSIDE', 'OVER', 'OVERALL', 'OWN', 'OWNER', 'PACE', 'PACK', 'PACKAGE', 'PAGE', 'PAID', 'PAIN', 'PAINT', 'PAIR', 'PALACE', 'PALE', 'PAN', 'PANEL', 'PAPER', 'PARENT', 'PARK', 'PART', 'PARTICULAR', 'PARTLY', 'PARTNER', 'PARTY', 'PASS', 'PASSAGE', 'PASSENGER', 'PASSION', 'PAST', 'PATH', 'PATIENT', 'PATTERN', 'PAUSE', 'PAY', 'PAYMENT', 'PEACE', 'PEAK', 'PEAR', 'PENALTY', 'PENCIL', 'PEOPLE', 'PER', 'PERCENT', 'PERFECT', 'PERFORM', 'PERHAPS', 'PERIOD', 'PERMIT', 'PERSON', 'PERSONAL', 'PET', 'PHASE', 'PHONE', 'PHOTO', 'PHYSICAL', 'PIANO', 'PICK', 'PICTURE', 'PIECE', 'PIG', 'PILE', 'PILOT', 'PIN', 'PINK', 'PIPE', 'PITCH', 'PLACE', 'PLAIN', 'PLAN', 'PLANE', 'PLANT', 'PLASTIC', 'PLATE', 'PLAY', 'PLAYER', 'PLEASANT', 'PLEASE', 'PLEASURE', 'PLENTY', 'PLOT', 'PLUS', 'POCKET', 'POEM', 'POET', 'POINT', 'POISON', 'POLICE', 'POLICY', 'POLITE', 'POLITICAL', 'POLL', 'POLLUTION', 'POOL', 'POOR', 'POP', 'POPULAR', 'POPULATION', 'PORCH', 'PORT', 'POSITION', 'POSITIVE', 'POSSESS', 'POSSIBLE', 'POST', 'POT', 'POTATO', 'POTENTIAL', 'POUND', 'POUR', 'POVERTY', 'POWER', 'PRACTICE', 'PRAISE', 'PRAY', 'PRECISE', 'PREDICT', 'PREFER', 'PREPARE', 'PRESENCE', 'PRESENT', 'PRESIDENT', 'PRESS', 'PRESSURE', 'PRETTY', 'PREVENT', 'PREVIOUS', 'PRICE', 'PRIDE', 'PRIMARY', 'PRIME', 'PRINCIPAL', 'PRINCIPLE', 'PRINT', 'PRIOR', 'PRISON', 'PRIVATE', 'PRIZE', 'PROBABLE', 'PROBLEM', 'PROCEDURE', 'PROCESS', 'PRODUCE', 'PRODUCT', 'PROFESSION', 'PROFIT', 'PROGRAM', 'PROGRESS', 'PROJECT', 'PROMISE', 'PROMOTE', 'PROMPT', 'PROOF', 'PROPER', 'PROPERTY', 'PROPORTION', 'PROPOSE', 'PROTECT', 'PROUD', 'PROVE', 'PROVIDE', 'PUBLIC', 'PUBLISH', 'PULL', 'PUNISH', 'PUPIL', 'PURCHASE', 'PURE', 'PURPOSE', 'PUSH', 'PUT', 'PUZZLE', 'QUALITY', 'QUANTITY', 'QUARTER', 'QUESTION', 'QUICK', 'QUIET', 'QUITE', 'RACE', 'RADIO', 'RAIL', 'RAIN', 'RAISE', 'RANGE', 'RAPID', 'RARE', 'RATE', 'RATHER', 'RAW', 'REACH', 'REACT', 'READ', 'READY', 'REAL', 'REALITY', 'REALIZE', 'REALLY', 'REASON', 'RECALL', 'RECEIVE', 'RECENT', 'RECOGNIZE', 'RECOMMEND', 'RECORD', 'RED', 'REDUCE', 'REFER', 'REFERENCE', 'REFLECT', 'REFORM', 'REFUSE', 'REGARD', 'REGION', 'REGISTER', 'REGRET', 'REGULAR', 'RELATE', 'RELATION', 'RELATIVE', 'RELAX', 'RELEASE', 'RELEVANT', 'RELIEF', 'RELIGION', 'RELY', 'REMAIN', 'REMARK', 'REMEMBER', 'REMIND', 'REMOVE', 'RENT', 'REPAIR', 'REPEAT', 'REPLACE', 'REPLY', 'REPORT', 'REPRESENT', 'REPUBLIC', 'REQUEST', 'REQUIRE', 'RESCUE', 'RESEARCH', 'RESERVE', 'RESIST', 'RESOURCE', 'RESPECT', 'RESPOND', 'RESPONSE', 'RESPONSIBILITY', 'REST', 'RESTAURANT', 'RESULT', 'RETAIL', 'RETAIN', 'RETIRE', 'RETURN', 'REVEAL', 'REVENUE', 'REVIEW', 'REVOLUTION', 'REWARD', 'RICE', 'RICH', 'RIDE', 'RIGHT', 'RING', 'RISE', 'RISK', 'RIVER', 'ROAD', 'ROCK', 'ROLE', 'ROLL', 'ROOF', 'ROOM', 'ROOT', 'ROPE', 'ROUGH', 'ROUND', 'ROUTE', 'ROW', 'ROYAL', 'RUBBER', 'RUDE', 'RULE', 'RUN', 'RURAL', 'RUSH', 'SAD', 'SAFE', 'SAID', 'SAIL', 'SALE', 'SALT', 'SAME', 'SAMPLE', 'SAND', 'SAT', 'SATISFY', 'SAVE', 'SAY', 'SCALE', 'SCENE', 'SCHEDULE', 'SCHEME', 'SCHOOL', 'SCIENCE', 'SCIENTIFIC', 'SCIENTIST', 'SCORE', 'SCREEN', 'SEA', 'SEARCH', 'SEASON', 'SEAT', 'SECOND', 'SECRET', 'SECRETARY', 'SECTION', 'SECTOR', 'SECURE', 'SEE', 'SEED', 'SEEK', 'SEEM', 'SEIZE', 'SELECT', 'SELL', 'SEND', 'SENIOR', 'SENSE', 'SENTENCE', 'SEPARATE', 'SEQUENCE', 'SERIES', 'SERIOUS', 'SERVANT', 'SERVE', 'SERVICE', 'SESSION', 'SET', 'SETTLE', 'SEVEN', 'SEVERAL', 'SEVERE', 'SEW', 'SEX', 'SHADE', 'SHADOW', 'SHAKE', 'SHALL', 'SHAME', 'SHAPE', 'SHARE', 'SHARP', 'SHE', 'SHEEP', 'SHEET', 'SHELF', 'SHELL', 'SHELTER', 'SHIFT', 'SHINE', 'SHIP', 'SHIRT', 'SHOCK', 'SHOE', 'SHOOT', 'SHOP', 'SHORE', 'SHORT', 'SHOT', 'SHOULD', 'SHOULDER', 'SHOUT', 'SHOW', 'SHOWER', 'SHUT', 'SICK', 'SIDE', 'SIGHT', 'SIGN', 'SIGNAL', 'SIGNIFICANT', 'SILENCE', 'SILENT', 'SILK', 'SILLY', 'SILVER', 'SIMILAR', 'SIMPLE', 'SIMPLY', 'SINCE', 'SINCERE', 'SING', 'SINGLE', 'SINK', 'SIR', 'SISTER', 'SIT', 'SITE', 'SITUATION', 'SIX', 'SIZE', 'SKILL', 'SKIN', 'SKIRT', 'SKY', 'SLAVE', 'SLEEP', 'SLICE', 'SLIDE', 'SLIGHT', 'SLIP', 'SLOPE', 'SLOW', 'SMALL', 'SMART', 'SMELL', 'SMILE', 'SMOKE', 'SMOOTH', 'SNAKE', 'SNOW', 'SO', 'SOAP', 'SOCIAL', 'SOCIETY', 'SOCK', 'SOFT', 'SOIL', 'SOLDIER', 'SOLID', 'SOLUTION', 'SOLVE', 'SOME', 'SOMEBODY', 'SOMEONE', 'SOMETHING', 'SOMETIME', 'SOMEWHAT', 'SON', 'SONG', 'SOON', 'SORRY', 'SORT', 'SOUL', 'SOUND', 'SOUP', 'SOURCE', 'SOUTH', 'SPACE', 'SPEAK', 'SPECIAL', 'SPECIFIC', 'SPEECH', 'SPEED', 'SPELL', 'SPEND', 'SPIRIT', 'SPLIT', 'SPOKE', 'SPORT', 'SPOT', 'SPREAD', 'SPRING', 'SQUARE', 'STABLE', 'STAFF', 'STAGE', 'STAIR', 'STAND', 'STANDARD', 'STAR', 'STARE', 'START', 'STATE', 'STATEMENT', 'STATION', 'STATUE', 'STATUS', 'STAY', 'STEAL', 'STEEL', 'STEP', 'STICK', 'STILL', 'STOCK', 'STONE', 'STOP', 'STORE', 'STORM', 'STORY', 'STRAIGHT', 'STRANGE', 'STRATEGY', 'STREAM', 'STREET', 'STRENGTH', 'STRESS', 'STRETCH', 'STRIKE', 'STRING', 'STRIP', 'STROKE', 'STRONG', 'STRUCTURE', 'STRUGGLE', 'STUDENT', 'STUDIO', 'STUDY', 'STUFF', 'STYLE', 'SUBJECT', 'SUBSTANCE', 'SUCCEED', 'SUCCESS', 'SUCH', 'SUDDEN', 'SUFFER', 'SUGAR', 'SUGGEST', 'SUIT', 'SUMMER', 'SUN', 'SUPPLY', 'SUPPORT', 'SUPPOSE', 'SURE', 'SURFACE', 'SURPRISE', 'SURROUND', 'SURVEY', 'SURVIVE', 'SWEET', 'SWIM', 'SWING', 'SWITCH', 'SYMBOL', 'SYSTEM', 'TABLE', 'TAIL', 'TAKE', 'TALE', 'TALK', 'TALL', 'TANK', 'TAPE', 'TARGET', 'TASK', 'TASTE', 'TAX', 'TAXI', 'TEA', 'TEACH', 'TEAM', 'TEAR', 'TECHNICAL', 'TECHNIQUE', 'TELEPHONE', 'TELEVISION', 'TELL', 'TEMPERATURE', 'TEMPLE', 'TEN', 'TEND', 'TERM', 'TERRIBLE', 'TEST', 'TEXT', 'THAN', 'THANK', 'THAT', 'THE', 'THEATER', 'THEIR', 'THEM', 'THEME', 'THEN', 'THEORY', 'THERE', 'THEREFORE', 'THESE', 'THEY', 'THICK', 'THIN', 'THING', 'THINK', 'THIRD', 'THIS', 'THOSE', 'THOUGH', 'THOUGHT', 'THOUSAND', 'THREAT', 'THREE', 'THROAT', 'THROUGH', 'THROW', 'THUS', 'TICKET', 'TIE', 'TIGHT', 'TIME', 'TINY', 'TIP', 'TIRED', 'TITLE', 'TO', 'TODAY', 'TOE', 'TOGETHER', 'TOILET', 'TOMORROW', 'TONE', 'TONGUE', 'TONIGHT', 'TOO', 'TOOL', 'TOOTH', 'TOP', 'TOPIC', 'TOTAL', 'TOUCH', 'TOUGH', 'TOUR', 'TOWARD', 'TOWN', 'TOY', 'TRACK', 'TRADE', 'TRADITION', 'TRAFFIC', 'TRAIN', 'TRANSFER', 'TRANSPORT', 'TRAVEL', 'TREAT', 'TREATMENT', 'TREE', 'TREND', 'TRIAL', 'TRIP', 'TROUBLE', 'TRUCK', 'TRUE', 'TRUST', 'TRUTH', 'TRY', 'TUNE', 'TURN', 'TWICE', 'TYPE', 'TYPICAL', 'UGLY', 'ULTIMATE', 'UNABLE', 'UNCLE', 'UNDER', 'UNDERSTAND', 'UNEMPLOYMENT', 'UNFORTUNATELY', 'UNHAPPY', 'UNIFORM', 'UNION', 'UNIT', 'UNITED', 'UNIVERSE', 'UNIVERSITY', 'UNKNOWN', 'UNLESS', 'UNTIL', 'UNUSUAL', 'UP', 'UPON', 'UPPER', 'URBAN', 'URGE', 'US', 'USE', 'USED', 'USEFUL', 'USER', 'USUAL', 'USUALLY', 'VACATION', 'VALLEY', 'VALUE', 'VAN', 'VARIABLE', 'VARIETY', 'VARIOUS', 'VAST', 'VEHICLE', 'VERY', 'VIA', 'VICTIM', 'VICTORY', 'VIDEO', 'VIEW', 'VILLAGE', 'VIOLENCE', 'VIRTUAL', 'VIRUS', 'VISIBLE', 'VISION', 'VISIT', 'VISITOR', 'VITAL', 'VOICE', 'VOLUME', 'VOTE', 'WAGE', 'WAIT', 'WAKE', 'WALK', 'WALL', 'WANT', 'WAR', 'WARM', 'WARN', 'WASH', 'WASTE', 'WATCH', 'WATER', 'WAVE', 'WAY', 'WE', 'WEAK', 'WEALTH', 'WEAPON', 'WEAR', 'WEATHER', 'WEDDING', 'WEEK', 'WEEKEND', 'WEIGHT', 'WELCOME', 'WELFARE', 'WELL', 'WEST', 'WESTERN', 'WET', 'WHAT', 'WHATEVER', 'WHEEL', 'WHEN', 'WHERE', 'WHEREAS', 'WHETHER', 'WHICH', 'WHILE', 'WHITE', 'WHO', 'WHOLE', 'WHOM', 'WHOSE', 'WHY', 'WIDE', 'WIFE', 'WILD', 'WILL', 'WIN', 'WIND', 'WINDOW', 'WINE', 'WING', 'WINNER', 'WINTER', 'WISE', 'WISH', 'WITH', 'WITHIN', 'WITHOUT', 'WOMAN', 'WONDER', 'WONDERFUL', 'WOOD', 'WORD', 'WORK', 'WORKER', 'WORLD', 'WORRY', 'WORTH', 'WOULD', 'WRITE', 'WRITER', 'WRONG', 'YARD', 'YEAH', 'YEAR', 'YELLOW', 'YES', 'YESTERDAY', 'YET', 'YOU', 'YOUNG', 'YOUR', 'YOURSELF', 'YOUTH', 'ZERO', 'ZONE']
+            },
+            // Level 6: 7-letter words (fewer, as they're harder)
+            {
+                wordLength: 7,
+                wordsToComplete: 8,
+                words: ['ABILITY', 'ACCOUNT', 'ACHIEVE', 'ACQUIRE', 'ADDRESS', 'ADVANCE', 'ADVISOR', 'AGAINST', 'AIRPORT', 'ANALYST', 'ANCIENT', 'ANOTHER', 'ANXIETY', 'ANYBODY', 'ANYTHING', 'ANYWHERE', 'APPEAR', 'APPOINT', 'APPROVE', 'ARRANGE', 'ARRIVAL', 'ARTICLE', 'ASSIST', 'ASSUME', 'ATTEMPT', 'ATTENTION', 'ATTRACT', 'AUTHOR', 'AVERAGE', 'AWARENESS', 'BALANCE', 'BECAUSE', 'BECOME', 'BEDROOM', 'BELIEVE', 'BENEFIT', 'BETWEEN', 'BILLION', 'BROTHER', 'BUDGET', 'BUILDING', 'BUSINESS', 'CABINET', 'CAPITAL', 'CAPTAIN', 'CAPTURE', 'CAREFUL', 'CARRIER', 'CERTAIN', 'CHAMBER', 'CHANGE', 'CHANNEL', 'CHAPTER', 'CHARITY', 'CITIZEN', 'CLASSIC', 'CLIMATE', 'CLOSELY', 'CLOSURE', 'COLLECT', 'COLLEGE', 'COMBINE', 'COMFORT', 'COMMAND', 'COMMENT', 'COMPANY', 'COMPARE', 'COMPETE', 'COMPLEX', 'CONCEPT', 'CONCERN', 'CONDUCT', 'CONFIRM', 'CONNECT', 'CONSENT', 'CONSIST', 'CONTACT', 'CONTAIN', 'CONTENT', 'CONTEXT', 'CONTROL', 'CONVERT', 'COOKING', 'CORRECT', 'COUNCIL', 'COUNTRY', 'COURAGE', 'COURSE', 'COVERED', 'CREATED', 'CRITICAL', 'CULTURE', 'CURRENT', 'DECLINE', 'DEFAULT', 'DEFENSE', 'DEFICIT', 'DELIVER', 'DESCRIBE', 'DESERVE', 'DESIGN', 'DESIRE', 'DESPITE', 'DESTROY', 'DETAIL', 'DEVELOP', 'DEVICE', 'DIFFER', 'DIFFICULT', 'DISCUSS', 'DISEASE', 'DISPLAY', 'DISPUTE', 'DISTANT', 'DIVERSE', 'DIVISION', 'DOCTOR', 'DOLLAR', 'DOMESTIC', 'DRIVING', 'DYNAMIC', 'EARLIER', 'ECONOMY', 'EDITION', 'EDUCATE', 'EFFECT', 'EFFORT', 'ELECTION', 'ELEMENT', 'ELEVEN', 'EMERGING', 'EMOTION', 'EMPHASIS', 'ENABLE', 'ENCOURAGE', 'ENEMY', 'ENERGY', 'ENGAGE', 'ENHANCE', 'ENOUGH', 'ENSURE', 'ENTER', 'ENTIRE', 'ENTRY', 'ENVIRONMENT', 'EPISODE', 'EQUAL', 'EQUIPMENT', 'ERROR', 'ESCAPE', 'ESSAY', 'ESTABLISH', 'ESTATE', 'ETHICAL', 'EVENING', 'EVIDENT', 'EXACT', 'EXAMINE', 'EXAMPLE', 'EXCELLENT', 'EXCEPT', 'EXCESS', 'EXCHANGE', 'EXCITED', 'EXCLUDE', 'EXECUTE', 'EXERCISE', 'EXHIBIT', 'EXPAND', 'EXPECT', 'EXPENSE', 'EXPERIENCE', 'EXPLAIN', 'EXPLORE', 'EXPRESS', 'EXTEND', 'EXTENT', 'EXTERNAL', 'EXTRA', 'EXTREME', 'FACTORY', 'FACULTY', 'FAILURE', 'FAMILY', 'FANTASY', 'FASHION', 'FEATURE', 'FEDERAL', 'FEELING', 'FICTION', 'FIFTEEN', 'FIGHT', 'FIGURE', 'FINAL', 'FINANCE', 'FINGER', 'FINISH', 'FIRST', 'FISHING', 'FITNESS', 'FLIGHT', 'FLOOR', 'FLOWING', 'FOCUS', 'FOLLOW', 'FOREIGN', 'FOREST', 'FORGET', 'FORMAL', 'FORMER', 'FORWARD', 'FOUND', 'FRACTION', 'FRAGILE', 'FRAME', 'FREEDOM', 'FREQUENT', 'FRIEND', 'FRONT', 'FUNDING', 'FURTHER', 'FUTURE', 'GALLERY', 'GARDEN', 'GATHER', 'GENERAL', 'GENETIC', 'GENUINE', 'GETTING', 'GIVING', 'GLASS', 'GLOBAL', 'GOLDEN', 'GOVERN', 'GRADUATE', 'GRANTED', 'GREATER', 'GROWING', 'GUARANTEE', 'GUESS', 'GUIDE', 'HANDLE', 'HAPPEN', 'HARDLY', 'HARMONY', 'HEALTH', 'HEARING', 'HEAVEN', 'HEIGHT', 'HELPING', 'HERSELF', 'HIDDEN', 'HIGHLY', 'HIMSELF', 'HISTORY', 'HOLDING', 'HOLIDAY', 'HORRIBLE', 'HOSPITAL', 'HOUSING', 'HOWEVER', 'HUNDRED', 'HUNGRY', 'HUNTING', 'HUSBAND', 'IDEAL', 'IDENTIFY', 'ILLNESS', 'IMAGINE', 'IMMENSE', 'IMPACT', 'IMPLY', 'IMPORT', 'IMPOSE', 'IMPROVE', 'INCLUDE', 'INCOME', 'INCREASE', 'INDEED', 'INDICATE', 'INDUCE', 'INDUSTRY', 'INFANT', 'INFLUENCE', 'INFORM', 'INITIAL', 'INJURY', 'INNER', 'INNOCENT', 'INQUIRE', 'INSECT', 'INSIDE', 'INSIGHT', 'INSIST', 'INSPIRE', 'INSTALL', 'INSTANCE', 'INSTEAD', 'INSTINCT', 'INSURE', 'INTEND', 'INTENSE', 'INTERACT', 'INTEREST', 'INTERNAL', 'INTERNET', 'INTERPRET', 'INTERVAL', 'INTERVIEW', 'INTIMATE', 'INTO', 'INVENT', 'INVEST', 'INVITE', 'INVOLVE', 'ISLAND', 'ISSUE', 'ITSELF', 'JACKET', 'JOURNEY', 'JUDGE', 'JUSTICE', 'JUSTIFY', 'KEEPING', 'KERNEL', 'KINGDOM', 'KITCHEN', 'KNOWING', 'LANDING', 'LANGUAGE', 'LARGELY', 'LATTER', 'LAUNCH', 'LAWYER', 'LEADER', 'LEAGUE', 'LEARN', 'LEATHER', 'LEAVING', 'LECTURE', 'LEGAL', 'LEISURE', 'LENGTH', 'LESSON', 'LETTER', 'LIBERTY', 'LIBRARY', 'LICENSE', 'LIGHT', 'LIMITED', 'LINKED', 'LIQUID', 'LISTEN', 'LITERAL', 'LITTLE', 'LIVING', 'LOADING', 'LOCATE', 'LONGER', 'LOOKING', 'LOVELY', 'MACHINE', 'MAGAZINE', 'MAINTAIN', 'MAJOR', 'MAKING', 'MANAGE', 'MANAGER', 'MANNER', 'MANUAL', 'MARGIN', 'MARKET', 'MARRIED', 'MASSIVE', 'MATERIAL', 'MATTER', 'MAXIMUM', 'MEANING', 'MEASURE', 'MEDICAL', 'MEETING', 'MENTAL', 'MENTION', 'MERELY', 'MESSAGE', 'METHOD', 'MIDDLE', 'MIGHT', 'MILITARY', 'MILLION', 'MINIMAL', 'MINIMUM', 'MINISTER', 'MINOR', 'MINUTE', 'MIRROR', 'MISSION', 'MISTAKE', 'MIXTURE', 'MOBILE', 'MODEL', 'MODERN', 'MODEST', 'MOMENT', 'MONITOR', 'MONTH', 'MORNING', 'MOTION', 'MOTIVE', 'MOUNTAIN', 'MOVING', 'MUSICAL', 'MYSELF', 'MYSTERY', 'NARROW', 'NATION', 'NATIVE', 'NATURAL', 'NATURE', 'NEARBY', 'NEARLY', 'NECESSARY', 'NEGATIVE', 'NEIGHBOR', 'NEITHER', 'NETWORK', 'NEUTRAL', 'NEVER', 'NEVERTHELESS', 'NEWLY', 'NIGHT', 'NOBODY', 'NORMAL', 'NOTICE', 'NOTION', 'NOVEL', 'NUCLEAR', 'NUMBER', 'OBJECT', 'OBLIGE', 'OBSERVE', 'OBTAIN', 'OBVIOUS', 'OCCASION', 'OCCUR', 'OFFENSE', 'OFFER', 'OFFICE', 'OFFICER', 'OFFICIAL', 'OFTEN', 'ONLINE', 'OPENING', 'OPERATE', 'OPINION', 'OPPORTUNITY', 'OPPOSE', 'OPTION', 'ORANGE', 'ORDER', 'ORDINARY', 'ORGAN', 'ORGANIZE', 'ORIGIN', 'ORIGINAL', 'OTHER', 'OTHERWISE', 'OUTCOME', 'OUTDOOR', 'OUTER', 'OUTLINE', 'OUTPUT', 'OUTSIDE', 'OVERALL', 'OVERCOME', 'OVERLOOK', 'OWNER', 'PACKAGE', 'PAINTING', 'PARENT', 'PARTIAL', 'PARTICULAR', 'PARTLY', 'PARTNER', 'PASSAGE', 'PASSENGER', 'PASSION', 'PATIENT', 'PATTERN', 'PAYMENT', 'PEACEFUL', 'PENALTY', 'PENSION', 'PEOPLE', 'PERCENT', 'PERFECT', 'PERFORM', 'PERHAPS', 'PERIOD', 'PERMANENT', 'PERMIT', 'PERSON', 'PERSONAL', 'PERSUADE', 'PHASE', 'PHENOMENON', 'PHILOSOPHY', 'PHONE', 'PHOTOGRAPH', 'PHYSICAL', 'PICTURE', 'PIECE', 'PIONEER', 'PLACE', 'PLANET', 'PLANNING', 'PLANT', 'PLASTIC', 'PLATE', 'PLATFORM', 'PLAYER', 'PLEASANT', 'PLEASURE', 'PLENTY', 'POETRY', 'POINT', 'POLICE', 'POLICY', 'POLITICAL', 'POLLUTION', 'POPULAR', 'POPULATION', 'PORTION', 'POSITION', 'POSITIVE', 'POSSESS', 'POSSIBLE', 'POST', 'POTENTIAL', 'POVERTY', 'POWER', 'PRACTICE', 'PRAISE', 'PRECISE', 'PREDICT', 'PREFER', 'PREPARE', 'PRESENCE', 'PRESENT', 'PRESIDENT', 'PRESS', 'PRESSURE', 'PRETTY', 'PREVENT', 'PREVIOUS', 'PRICE', 'PRIDE', 'PRIMARY', 'PRIME', 'PRINCIPAL', 'PRINCIPLE', 'PRINT', 'PRIOR', 'PRISON', 'PRIVATE', 'PRIZE', 'PROBABLE', 'PROBLEM', 'PROCEDURE', 'PROCESS', 'PRODUCE', 'PRODUCT', 'PROFESSION', 'PROFIT', 'PROGRAM', 'PROGRESS', 'PROJECT', 'PROMISE', 'PROMOTE', 'PROMPT', 'PROOF', 'PROPER', 'PROPERTY', 'PROPORTION', 'PROPOSE', 'PROTECT', 'PROUD', 'PROVE', 'PROVIDE', 'PUBLIC', 'PUBLISH', 'PURCHASE', 'PURE', 'PURPOSE', 'PURSUE', 'QUALITY', 'QUANTITY', 'QUARTER', 'QUESTION', 'QUICK', 'QUIET', 'QUITE', 'RACIAL', 'RADICAL', 'RAIN', 'RANDOM', 'RANGE', 'RAPID', 'RARELY', 'RATE', 'RATHER', 'RATIO', 'RAW', 'REACH', 'REACT', 'READ', 'READY', 'REAL', 'REALITY', 'REALIZE', 'REALLY', 'REASON', 'RECALL', 'RECEIVE', 'RECENT', 'RECOGNIZE', 'RECOMMEND', 'RECORD', 'REDUCE', 'REFER', 'REFERENCE', 'REFLECT', 'REFORM', 'REFUSE', 'REGARD', 'REGION', 'REGISTER', 'REGRET', 'REGULAR', 'RELATE', 'RELATION', 'RELATIVE', 'RELAX', 'RELEASE', 'RELEVANT', 'RELIEF', 'RELIGION', 'RELY', 'REMAIN', 'REMARK', 'REMEMBER', 'REMIND', 'REMOVE', 'RENT', 'REPAIR', 'REPEAT', 'REPLACE', 'REPLY', 'REPORT', 'REPRESENT', 'REPUBLIC', 'REQUEST', 'REQUIRE', 'RESCUE', 'RESEARCH', 'RESERVE', 'RESIDENT', 'RESIST', 'RESOLVE', 'RESORT', 'RESOURCE', 'RESPECT', 'RESPOND', 'RESPONSE', 'RESPONSIBILITY', 'REST', 'RESTAURANT', 'RESULT', 'RETAIL', 'RETAIN', 'RETIRE', 'RETURN', 'REVEAL', 'REVENUE', 'REVIEW', 'REVOLUTION', 'REWARD', 'RICH', 'RIDE', 'RIGHT', 'RING', 'RISE', 'RISK', 'RIVER', 'ROAD', 'ROCK', 'ROLE', 'ROLL', 'ROOF', 'ROOM', 'ROOT', 'ROUGH', 'ROUND', 'ROUTE', 'ROYAL', 'RUBBER', 'RUDE', 'RULE', 'RUN', 'RURAL', 'RUSH', 'SACRED', 'SAD', 'SAFE', 'SAID', 'SAIL', 'SALE', 'SALT', 'SAME', 'SAMPLE', 'SAND', 'SAT', 'SATISFY', 'SAVE', 'SAY', 'SCALE', 'SCENE', 'SCHEDULE', 'SCHEME', 'SCHOOL', 'SCIENCE', 'SCIENTIFIC', 'SCIENTIST', 'SCORE', 'SCREEN', 'SEA', 'SEARCH', 'SEASON', 'SEAT', 'SECOND', 'SECRET', 'SECRETARY', 'SECTION', 'SECTOR', 'SECURE', 'SEE', 'SEED', 'SEEK', 'SEEM', 'SEIZE', 'SELECT', 'SELL', 'SEND', 'SENIOR', 'SENSE', 'SENTENCE', 'SEPARATE', 'SEQUENCE', 'SERIES', 'SERIOUS', 'SERVANT', 'SERVE', 'SERVICE', 'SESSION', 'SET', 'SETTLE', 'SEVEN', 'SEVERAL', 'SEVERE', 'SEX', 'SHADE', 'SHADOW', 'SHAKE', 'SHALL', 'SHAME', 'SHAPE', 'SHARE', 'SHARP', 'SHE', 'SHEEP', 'SHEET', 'SHELF', 'SHELL', 'SHELTER', 'SHIFT', 'SHINE', 'SHIP', 'SHIRT', 'SHOCK', 'SHOE', 'SHOOT', 'SHOP', 'SHORE', 'SHORT', 'SHOT', 'SHOULD', 'SHOULDER', 'SHOUT', 'SHOW', 'SHOWER', 'SHUT', 'SICK', 'SIDE', 'SIGHT', 'SIGN', 'SIGNAL', 'SIGNIFICANT', 'SILENCE', 'SILENT', 'SILK', 'SILLY', 'SILVER', 'SIMILAR', 'SIMPLE', 'SIMPLY', 'SINCE', 'SINCERE', 'SING', 'SINGLE', 'SINK', 'SIR', 'SISTER', 'SIT', 'SITE', 'SITUATION', 'SIX', 'SIZE', 'SKILL', 'SKIN', 'SKIRT', 'SKY', 'SLAVE', 'SLEEP', 'SLICE', 'SLIDE', 'SLIGHT', 'SLIP', 'SLOPE', 'SLOW', 'SMALL', 'SMART', 'SMELL', 'SMILE', 'SMOKE', 'SMOOTH', 'SNAKE', 'SNOW', 'SO', 'SOAP', 'SOCIAL', 'SOCIETY', 'SOCK', 'SOFT', 'SOIL', 'SOLDIER', 'SOLID', 'SOLUTION', 'SOLVE', 'SOME', 'SOMEBODY', 'SOMEONE', 'SOMETHING', 'SOMETIME', 'SOMEWHAT', 'SON', 'SONG', 'SOON', 'SORRY', 'SORT', 'SOUL', 'SOUND', 'SOUP', 'SOURCE', 'SOUTH', 'SPACE', 'SPEAK', 'SPECIAL', 'SPECIFIC', 'SPEECH', 'SPEED', 'SPELL', 'SPEND', 'SPIRIT', 'SPLIT', 'SPOKE', 'SPORT', 'SPOT', 'SPREAD', 'SPRING', 'SQUARE', 'STABLE', 'STAFF', 'STAGE', 'STAIR', 'STAND', 'STANDARD', 'STAR', 'STARE', 'START', 'STATE', 'STATEMENT', 'STATION', 'STATUE', 'STATUS', 'STAY', 'STEAL', 'STEEL', 'STEP', 'STICK', 'STILL', 'STOCK', 'STONE', 'STOP', 'STORE', 'STORM', 'STORY', 'STRAIGHT', 'STRANGE', 'STRATEGY', 'STREAM', 'STREET', 'STRENGTH', 'STRESS', 'STRETCH', 'STRIKE', 'STRING', 'STRIP', 'STROKE', 'STRONG', 'STRUCTURE', 'STRUGGLE', 'STUDENT', 'STUDIO', 'STUDY', 'STUFF', 'STYLE', 'SUBJECT', 'SUBSTANCE', 'SUCCEED', 'SUCCESS', 'SUCH', 'SUDDEN', 'SUFFER', 'SUGAR', 'SUGGEST', 'SUIT', 'SUMMER', 'SUN', 'SUPPLY', 'SUPPORT', 'SUPPOSE', 'SURE', 'SURFACE', 'SURPRISE', 'SURROUND', 'SURVEY', 'SURVIVE', 'SWEET', 'SWIM', 'SWING', 'SWITCH', 'SYMBOL', 'SYSTEM', 'TABLE', 'TAIL', 'TAKE', 'TALE', 'TALK', 'TALL', 'TANK', 'TAPE', 'TARGET', 'TASK', 'TASTE', 'TAX', 'TAXI', 'TEA', 'TEACH', 'TEAM', 'TEAR', 'TECHNICAL', 'TECHNIQUE', 'TELEPHONE', 'TELEVISION', 'TELL', 'TEMPERATURE', 'TEMPLE', 'TEN', 'TEND', 'TERM', 'TERRIBLE', 'TEST', 'TEXT', 'THAN', 'THANK', 'THAT', 'THE', 'THEATER', 'THEIR', 'THEM', 'THEME', 'THEN', 'THEORY', 'THERE', 'THEREFORE', 'THESE', 'THEY', 'THICK', 'THIN', 'THING', 'THINK', 'THIRD', 'THIS', 'THOSE', 'THOUGH', 'THOUGHT', 'THOUSAND', 'THREAT', 'THREE', 'THROAT', 'THROUGH', 'THROW', 'THUS', 'TICKET', 'TIE', 'TIGHT', 'TIME', 'TINY', 'TIP', 'TIRED', 'TITLE', 'TO', 'TODAY', 'TOE', 'TOGETHER', 'TOILET', 'TOMORROW', 'TONE', 'TONGUE', 'TONIGHT', 'TOO', 'TOOL', 'TOOTH', 'TOP', 'TOPIC', 'TOTAL', 'TOUCH', 'TOUGH', 'TOUR', 'TOWARD', 'TOWN', 'TOY', 'TRACK', 'TRADE', 'TRADITION', 'TRAFFIC', 'TRAIN', 'TRANSFER', 'TRANSPORT', 'TRAVEL', 'TREAT', 'TREATMENT', 'TREE', 'TREND', 'TRIAL', 'TRIP', 'TROUBLE', 'TRUCK', 'TRUE', 'TRUST', 'TRUTH', 'TRY', 'TUNE', 'TURN', 'TWICE', 'TYPE', 'TYPICAL', 'UGLY', 'ULTIMATE', 'UNABLE', 'UNCLE', 'UNDER', 'UNDERSTAND', 'UNEMPLOYMENT', 'UNFORTUNATELY', 'UNHAPPY', 'UNIFORM', 'UNION', 'UNIT', 'UNITED', 'UNIVERSE', 'UNIVERSITY', 'UNKNOWN', 'UNLESS', 'UNTIL', 'UNUSUAL', 'UP', 'UPON', 'UPPER', 'URBAN', 'URGE', 'US', 'USE', 'USED', 'USEFUL', 'USER', 'USUAL', 'USUALLY', 'VACATION', 'VALLEY', 'VALUE', 'VAN', 'VARIABLE', 'VARIETY', 'VARIOUS', 'VAST', 'VEHICLE', 'VERY', 'VIA', 'VICTIM', 'VICTORY', 'VIDEO', 'VIEW', 'VILLAGE', 'VIOLENCE', 'VIRTUAL', 'VIRUS', 'VISIBLE', 'VISION', 'VISIT', 'VISITOR', 'VITAL', 'VOICE', 'VOLUME', 'VOTE', 'WAGE', 'WAIT', 'WAKE', 'WALK', 'WALL', 'WANT', 'WAR', 'WARM', 'WARN', 'WASH', 'WASTE', 'WATCH', 'WATER', 'WAVE', 'WAY', 'WE', 'WEAK', 'WEALTH', 'WEAPON', 'WEAR', 'WEATHER', 'WEDDING', 'WEEK', 'WEEKEND', 'WEIGHT', 'WELCOME', 'WELFARE', 'WELL', 'WEST', 'WESTERN', 'WET', 'WHAT', 'WHATEVER', 'WHEEL', 'WHEN', 'WHERE', 'WHEREAS', 'WHETHER', 'WHICH', 'WHILE', 'WHITE', 'WHO', 'WHOLE', 'WHOM', 'WHOSE', 'WHY', 'WIDE', 'WIFE', 'WILD', 'WILL', 'WIN', 'WIND', 'WINDOW', 'WINE', 'WING', 'WINNER', 'WINTER', 'WISE', 'WISH', 'WITH', 'WITHIN', 'WITHOUT', 'WOMAN', 'WONDER', 'WONDERFUL', 'WOOD', 'WORD', 'WORK', 'WORKER', 'WORLD', 'WORRY', 'WORTH', 'WOULD', 'WRITE', 'WRITER', 'WRONG', 'YARD', 'YEAH', 'YEAR', 'YELLOW', 'YES', 'YESTERDAY', 'YET', 'YOU', 'YOUNG', 'YOUR', 'YOURSELF', 'YOUTH', 'ZERO', 'ZONE']
+            }
+        ];
+
+        // Game State
+        let currentLevel = 0;
+        let score = 0;
+        let wordsFoundThisLevel = [];
+        let currentStreak = 0;
+        let currentWord = '';
+        let selectedLetters = [];
+        let totalWordsFound = 0;
+        let hintsUsed = 0;
+
+        // DOM Elements
+        const currentLevelElement = document.getElementById('current-level');
+        const progressFillElement = document.getElementById('progress-fill');
+        const levelStatsElement = document.getElementById('level-stats');
+        const scoreElement = document.getElementById('score');
+        const wordsCountElement = document.getElementById('words-count');
+        const streakElement = document.getElementById('streak');
+        const currentWordElement = document.getElementById('current-word');
+        const wordBlanksElement = document.getElementById('word-blanks');
+        const lettersPoolElement = document.getElementById('letters-pool');
+        const messageElement = document.getElementById('message');
+        const submitBtn = document.getElementById('submit-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const wordsFoundContainer = document.getElementById('words-found');
+        const celebrationElement = document.getElementById('celebration');
+        const levelUpMessage = document.getElementById('level-up-message');
+
+        // Initialize Game
+        function initGame() {
+            currentLevel = 0;
+            score = 0;
+            totalWordsFound = 0;
+            hintsUsed = 0;
+            startLevel(currentLevel);
+            updateUI();
+        }
+
+        // Start a Level
+        function startLevel(levelIndex) {
+            currentLevel = levelIndex;
+            wordsFoundThisLevel = [];
+            currentStreak = 0;
+            
+            const level = levels[levelIndex];
+            updateMessage(`Level ${levelIndex + 1}: Form ${level.wordLength}-letter words! Complete ${level.wordsToComplete} words to advance.`, 'info');
+            
+            currentLevelElement.textContent = levelIndex + 1;
+            updateProgress();
+            generateNewWord();
+            updateWordsFoundList();
+        }
+
+        // Generate a new word for current level
+        function generateNewWord() {
+            const level = levels[currentLevel];
+            const availableWords = level.words.filter(word => !wordsFoundThisLevel.includes(word));
+            
+            if (availableWords.length === 0) {
+                // All words found, generate a similar word
+                currentWord = level.words[Math.floor(Math.random() * level.words.length)];
+            } else {
+                currentWord = availableWords[Math.floor(Math.random() * availableWords.length)];
+            }
+            
+            selectedLetters = [];
+            displayWord();
+            generateLetterPool();
+        }
+
+        // Display the word as blanks
+        function displayWord() {
+            currentWordElement.textContent = `Form a ${currentWord.length}-letter word`;
+            
+            wordBlanksElement.innerHTML = '';
+            for (let i = 0; i < currentWord.length; i++) {
+                const blank = document.createElement('div');
+                blank.className = 'word-blank';
+                blank.dataset.index = i;
+                blank.textContent = selectedLetters[i] || '_';
+                if (selectedLetters[i]) {
+                    blank.classList.add('filled');
+                }
+                wordBlanksElement.appendChild(blank);
+            }
+            
+            submitBtn.disabled = selectedLetters.length !== currentWord.length;
+        }
+
+        // Generate letter pool (scrambled letters of the word)
+        function generateLetterPool() {
+            lettersPoolElement.innerHTML = '';
+            
+            // Create array of letters from the word + some random letters
+            let letters = currentWord.split('');
+            
+            // Add 2-3 extra random letters based on level difficulty
+            const extraLetters = currentLevel + 2;
+            const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            for (let i = 0; i < extraLetters; i++) {
+                letters.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
+            }
+            
+            // Shuffle letters
+            letters = letters.sort(() => Math.random() - 0.5);
+            
+            // Create letter tiles
+            letters.forEach((letter, index) => {
+                const tile = document.createElement('div');
+                tile.className = 'letter-tile';
+                tile.textContent = letter;
+                tile.dataset.index = index;
+                tile.dataset.letter = letter;
+                
+                tile.addEventListener('click', () => selectLetter(letter, index));
+                lettersPoolElement.appendChild(tile);
+            });
+        }
+
+        // Select a letter
+        function selectLetter(letter, index) {
+            const tile = lettersPoolElement.children[index];
+            
+            // Find first empty blank
+            for (let i = 0; i < currentWord.length; i++) {
+                if (!selectedLetters[i]) {
+                    selectedLetters[i] = letter;
+                    tile.classList.add('used');
+                    tile.style.pointerEvents = 'none';
+                    break;
+                }
+            }
+            
+            displayWord();
+        }
+
+        // Submit word
+        function submitWord() {
+            const submittedWord = selectedLetters.join('');
+            
+            if (submittedWord.length !== currentWord.length) {
+                updateMessage('Complete all letters first!', 'error');
+                return;
+            }
+            
+            if (submittedWord === currentWord) {
+                // Correct word!
+                const level = levels[currentLevel];
+                const points = calculatePoints(currentWord.length, currentStreak);
+                score += points;
+                totalWordsFound++;
+                wordsFoundThisLevel.push(currentWord);
+                currentStreak++;
+                
+                // Celebration
+                createCelebration(`+${points} Points!`, '🎉 GREAT JOB!');
+                updateMessage(`Perfect! +${points} points! Streak: ${currentStreak}`, 'success');
+                
+                // Check if level completed
+                if (wordsFoundThisLevel.length >= level.wordsToComplete) {
+                    setTimeout(() => {
+                        levelComplete();
+                    }, 1500);
+                } else {
+                    setTimeout(() => {
+                        generateNewWord();
+                    }, 1000);
+                }
+            } else {
+                // Wrong word
+                updateMessage(`Try again! "${submittedWord}" is not correct.`, 'error');
+                currentStreak = 0;
+                resetCurrentWord();
+            }
+            
+            updateUI();
+        }
+
+        // Calculate points
+        function calculatePoints(wordLength, streak) {
+            let basePoints = wordLength * 10; // 2 letters = 20, 3 = 30, etc.
+            let streakBonus = Math.floor(streak / 3) * 10;
+            return basePoints + streakBonus;
+        }
+
+        // Level complete
+        function levelComplete() {
+            if (currentLevel < levels.length - 1) {
+                // Show level up message
+                levelUpMessage.textContent = `🎊 LEVEL ${currentLevel + 1} COMPLETE! 🎊`;
+                levelUpMessage.classList.add('show');
+                
+                createCelebration('LEVEL UP!', '⭐');
+                
+                setTimeout(() => {
+                    levelUpMessage.classList.remove('show');
+                    currentLevel++;
+                    startLevel(currentLevel);
+                }, 2000);
+            } else {
+                // Game complete
+                createCelebration('YOU WIN!', '🏆');
+                updateMessage('Congratulations! You completed all levels!', 'success');
+            }
+        }
+
+        // Provide hint
+        function giveHint() {
+            hintsUsed++;
+            // Find first empty blank and fill with correct letter
+            for (let i = 0; i < currentWord.length; i++) {
+                if (!selectedLetters[i]) {
+                    const correctLetter = currentWord[i];
+                    // Find and use the correct letter tile
+                    const tiles = lettersPoolElement.children;
+                    for (let j = 0; j < tiles.length; j++) {
+                        const tile = tiles[j];
+                        if (tile.textContent === correctLetter && !tile.classList.contains('used')) {
+                            selectedLetters[i] = correctLetter;
+                            tile.classList.add('used');
+                            tile.style.pointerEvents = 'none';
+                            break;
+                        }
+                    }
+                    break;
+                }
+            }
+            
+            displayWord();
+            updateMessage(`Hint used! ${3 - hintsUsed} hints remaining this level.`, 'info');
+        }
+
+        // Skip current word
+        function skipWord() {
+            wordsFoundThisLevel.push(currentWord); // Mark as found to avoid repeats
+            generateNewWord();
+            updateMessage('Word skipped! Try this one.', 'info');
+        }
+
+        // Reset current word
+        function resetCurrentWord() {
+            selectedLetters = [];
+            // Reset all tiles
+            const tiles = lettersPoolElement.children;
+            for (let i = 0; i < tiles.length; i++) {
+                tiles[i].classList.remove('used');
+                tiles[i].style.pointerEvents = 'auto';
+            }
+            displayWord();
+        }
+
+        // Update UI
+        function updateUI() {
+            scoreElement.textContent = score;
+            wordsCountElement.textContent = totalWordsFound;
+            streakElement.textContent = currentStreak;
+            updateProgress();
+        }
+
+        // Update progress bar
+        function updateProgress() {
+            const level = levels[currentLevel];
+            const progress = (wordsFoundThisLevel.length / level.wordsToComplete) * 100;
+            progressFillElement.style.width = `${progress}%`;
+            levelStatsElement.textContent = `${wordsFoundThisLevel.length}/${level.wordsToComplete} words`;
+        }
+
+        // Update message
+        function updateMessage(text, type = 'info') {
+            messageElement.textContent = text;
+            messageElement.className = `message ${type}`;
+        }
+
+        // Update words found list
+        function updateWordsFoundList() {
+            wordsFoundContainer.innerHTML = '';
+            wordsFoundThisLevel.forEach(word => {
+                const wordElement = document.createElement('div');
+                wordElement.className = 'found-word';
+                wordElement.textContent = word;
+                wordsFoundContainer.appendChild(wordElement);
+            });
+            
+            if (wordsFoundThisLevel.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.textContent = 'No words found yet in this level';
+                emptyMsg.style.color = '#94a3b8';
+                emptyMsg.style.fontStyle = 'italic';
+                wordsFoundContainer.appendChild(emptyMsg);
+            }
+        }
+
+        // Create celebration animation
+        function createCelebration(message, emoji) {
+            // Create confetti
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = `${Math.random() * 100}%`;
+                confetti.style.backgroundColor = getRandomColor();
+                confetti.style.animation = `confetti-fall ${Math.random() * 2 + 1}s linear forwards`;
+                confetti.style.animationDelay = `${Math.random() * 0.5}s`;
+                celebrationElement.appendChild(confetti);
+                
+                // Remove after animation
+                setTimeout(() => {
+                    confetti.remove();
+                }, 3000);
+            }
+            
+            // Show celebration message
+            const celebrationMsg = document.createElement('div');
+            celebrationMsg.style.position = 'fixed';
+            celebrationMsg.style.top = '40%';
+            celebrationMsg.style.left = '50%';
+            celebrationMsg.style.transform = 'translate(-50%, -50%)';
+            celebrationMsg.style.fontSize = '2.5rem';
+            celebrationMsg.style.fontWeight = 'bold';
+            celebrationMsg.style.color = '#fcd34d';
+            celebrationMsg.style.textShadow = '0 0 20px rgba(252, 211, 77, 0.7)';
+            celebrationMsg.style.zIndex = '150';
+            celebrationMsg.style.textAlign = 'center';
+            celebrationMsg.innerHTML = `${emoji}<br>${message}`;
+            celebrationMsg.style.animation = 'level-up 1s ease-out';
+            
+            celebrationElement.appendChild(celebrationMsg);
+            
+            setTimeout(() => {
+                celebrationMsg.remove();
+            }, 2000);
+        }
+
+        // Get random color for confetti
+        function getRandomColor() {
+            const colors = ['#0ea5e9', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        // Event Listeners
+        submitBtn.addEventListener('click', submitWord);
+        hintBtn.addEventListener('click', giveHint);
+        skipBtn.addEventListener('click', skipWord);
+        resetBtn.addEventListener('click', resetCurrentWord);
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !submitBtn.disabled) submitWord();
+            if (e.key === 'h' || e.key === 'H') giveHint();
+            if (e.key === 's' || e.key === 'S') skipWord();
+            if (e.key === 'r' || e.key === 'R') resetCurrentWord();
+        });
+
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>
